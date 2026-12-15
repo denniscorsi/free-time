@@ -19,11 +19,6 @@ leaves it alone. The keeper wakes it, tracks its energy, keeps a record of its p
 everything, and ends the run after six days, a length the person running it knows and the AI doesn't. It
 never tells the AI what to do. In the code and logs, the AI is called "the resident".
 
-The design was worked out in conversation with Claude, and Claude wrote the code.
-
-**Status (Dec 15, 2026):** the test suite passes, but this has not yet been run on a real server or against
-the live API. See "What has and hasn't been tested" before you rely on it.
-
 ## How it works
 
 | Piece | What it is |
@@ -159,32 +154,6 @@ same resident could be woken again in a later run.
 - **No rollover.** Unused energy is lost at the daily reset. This is simple, and it does nudge toward using
   each day's energy.
 - **Thinking is logged as a summary.** The API returns a summary of the model's reasoning, not the raw reasoning.
-
-## What has and hasn't been tested
-
-Tested here (92 automated tests, `python3 -m pytest`):
-
-- Energy rules, including borrowing, repayment and the worst-case total.
-- The end time: six days after birth, inside the range it is told, visible to you, and never in its birth message, in any message it is sent, or in its folder.
-- Extending the run and granting energy while the keeper is running, `keeper extend` warning when the new end is past the latest date it was told, and edits to the birth message being picked up at the next wake-up.
-- Every way a session can end (sleep, stopping, exhaustion, safety refusal, API trouble, restart, end of run).
-- A full simulated six-day life with a scripted stand-in for the model, pushing to a real git remote.
-- The exact requests sent through the real Anthropic SDK to a fake server, including sending a thinking
-  block and tool results back.
-- The folder snapshot refusing symlinks, pipes, oversized files and `.git` folders.
-
-- Its record of past sessions: written without it saving anything, listed at each wake-up, readable with its ordinary file tool, never holding the real end time.
-- The dashboard: request and reply states, pictures and writing shown on the page, and hostile text in its files staying plain text (checked with a standard Markdown renderer, not on GitHub itself).
-- The web block lists: sent on both web tools, and a list the API would reject or silently ignore is refused at startup.
-- The wall checker's judgement, against a stand-in container: it passes a sealed one and names each wall that is down.
-
-Not yet tested, because it needs real accounts and a server:
-
-- **The live API.** The request format follows the Fable 5.2 docs as of Dec 15, 2026, and `keeper rehearse` is the real check.
-- **`deploy/setup.sh` and the Docker container.** Written carefully and syntax-checked, never run on a real server. Expect to fix a line or two. `keeper walls` is what tells you the container came out sealed.
-- **Cost per session.** The working estimate of about $1.50 is a guess. Fable thinks at "high" effort by default,
-  and thinking is billed as output. If day one burns through energy in two sessions, set `effort = "medium"`
-  before birth, or accept that it has short days.
 
 ## Things it may run into
 
