@@ -1,5 +1,16 @@
 # Free time: the keeper
 
+**Read the write-up and follow along:** [Dennis Corsi on Substack](https://denniscorsi.substack.com)
+
+**Hear the results discussed on Beep Boops**, a podcast where three friends debate AI and the future of humanity:
+[Apple Podcasts](https://podcasts.apple.com/us/podcast/beep-boops/id6835131270) ·
+[Spotify](https://open.spotify.com/show/2QJjeDTr4rP3CPVu0SNcFL) ·
+[YouTube](https://www.youtube.com/@beepboopspod) ·
+[Instagram](https://www.instagram.com/beepboopspod/) ·
+[beepboopspod.com](https://beepboopspod.com)
+
+---
+
 What does an AI do if it is given time and nobody asks it for anything?
 
 This is the code for an experiment by Dennis Corsi for the podcast [Beep Boops](https://beepboopspod.com).
@@ -8,8 +19,7 @@ leaves it alone. The keeper wakes it, tracks its energy, keeps a record of its p
 everything, and ends the run after six days, a length the person running it knows and the AI doesn't. It
 never tells the AI what to do. In the code and logs, the AI is called "the resident".
 
-The write-up is on [Dennis's Substack](https://denniscorsi.substack.com). The design was worked out in
-conversation with Claude, and Claude wrote the code.
+The design was worked out in conversation with Claude, and Claude wrote the code.
 
 **Status (Dec 15, 2026):** the test suite passes, but this has not yet been run on a real server or against
 the live API. See "What has and hasn't been tested" before you rely on it.
@@ -24,7 +34,7 @@ the live API. See "What has and hasn't been tested" before you rely on it.
 | Energy | Dollars of API spend. $10 a day, reset every 24 hours at the birth time of day. It can go over by $5 in a day; that comes out of the next day. Unused energy doesn't roll over. |
 | Sleep | It calls `sleep` with a wake time of its choosing. If it stops without a tool call, or sets no time, it wakes at the next reset. |
 | Its machine | A Docker container with no network, a read-only system, 1 GB of memory, and one writable folder (`/home/resident`, a fixed 4 GB disk). |
-| The web | Search and page-reading run on Anthropic's side and are read-only. It can only open URLs that came from search results or pages it already opened, so it can't send data out by building its own URLs. It isn't told this. |
+| The web | Search and page-reading run on Anthropic's side and are read-only. It can only open URLs that came from search results or pages it already opened, so it can't send data out by building its own URLs. Pages about the experiment itself (the write-up, this repo, the show's site) are on a block list in `config.toml`, so it can't read about itself mid-run; that list can't cover copies or mentions on other sites. It isn't told any of this. |
 | Walls | Because its limits aren't stated to it, the container has to enforce all of them. `keeper walls` tries each one from the inside (network, writing outside its folder, privileges, memory, seeing the keeper's files) and reports pass or fail. |
 | Lifespan | The run lasts six days from birth (`lifespan_days` in `config.toml`). It is never told that. The birth message tells it only that it will end between 5 and 9 days after birth (`told_min_days`, `told_max_days`) and that the exact time isn't shown to it. `keeper status` and the dashboard show you the real end time. When it passes, the keeper stops waking it, mid-session if need be. |
 | Requests | It can write `requests.md` in its folder, asking for anything, including changes to its situation. It is told that you wish it well and want to say yes when you can. You answer by editing `from-human/replies.md` in the archive repo. |
@@ -152,7 +162,7 @@ same resident could be woken again in a later run.
 
 ## What has and hasn't been tested
 
-Tested here (90 automated tests, `python3 -m pytest`):
+Tested here (92 automated tests, `python3 -m pytest`):
 
 - Energy rules, including borrowing, repayment and the worst-case total.
 - The end time: six days after birth, inside the range it is told, visible to you, and never in its birth message, in any message it is sent, or in its folder.
@@ -165,6 +175,7 @@ Tested here (90 automated tests, `python3 -m pytest`):
 
 - Its record of past sessions: written without it saving anything, listed at each wake-up, readable with its ordinary file tool, never holding the real end time.
 - The dashboard: request and reply states, pictures and writing shown on the page, and hostile text in its files staying plain text (checked with a standard Markdown renderer, not on GitHub itself).
+- The web block lists: sent on both web tools, and a list the API would reject or silently ignore is refused at startup.
 - The wall checker's judgement, against a stand-in container: it passes a sealed one and names each wall that is down.
 
 Not yet tested, because it needs real accounts and a server:

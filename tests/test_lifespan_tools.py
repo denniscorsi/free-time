@@ -160,3 +160,29 @@ def test_tool_definitions():
     assert tools[-2] == {"type": "web_search_20250305", "name": "web_search"}
     assert [x["name"] for x in tool_definitions(Config(web_search=False, web_fetch=False))] == [
         "shell", "read_file", "write_file", "sleep"]
+
+
+# ---------------- keeping pages about the experiment out of its web tools ----------------
+def test_blocked_sites_go_on_both_web_tools():
+    from pathlib import Path
+
+    cfg = Config.load(Path(__file__).resolve().parent.parent / "config.toml")
+    tools = {t["name"]: t for t in tool_definitions(cfg)}
+    search, fetch = tools["web_search"]["blocked_domains"], tools["web_fetch"]["blocked_domains"]
+    assert "denniscorsi.substack.com" in search and "github.com/denniscorsi" in search and "beepboopspod.com" in search
+    assert fetch == ["denniscorsi.substack.com", "beepboopspod.com", "denniscorsi.github.io"]
+    # a block list and an allow list can't be sent together, and the fetch rule about URL sources stays
+    assert "allowed_domains" not in tools["web_search"] and "allowed_domains" not in tools["web_fetch"]
+    assert tools["web_fetch"]["url_sources"] == {"client_tool_results": {"type": "none"}}
+    # with no lists configured, nothing is added
+    plain = {t["name"]: t for t in tool_definitions(Config())}
+    assert "blocked_domains" not in plain["web_search"] and "blocked_domains" not in plain["web_fetch"]
+
+
+def test_a_block_list_the_api_would_reject_or_ignore_is_refused():
+    for bad in ("https://example.com", "*.example.com", "example", "ex ample.com", "\u0430mazon.com"):
+        with pytest.raises(ValueError):
+            tool_definitions(Config(web_search_blocked=[bad]))
+    with pytest.raises(ValueError):  # page-reading matches on the domain only, so a path would never match
+        tool_definitions(Config(web_fetch_blocked=["github.com/denniscorsi"]))
+    assert tool_definitions(Config(web_search_blocked=["example.com/*/articles"]))  # a wildcard in the path is allowed

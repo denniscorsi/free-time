@@ -16,6 +16,20 @@ from .sandbox import Sandbox, clip
 MAX_READ_BYTES = 200_000
 
 
+def blocked_list(entries: list[str], tool: str, paths_allowed: bool) -> list[str]:
+    """Check a block list against the API's domain-filtering rules. A bad entry would be rejected by
+    the API, or worse, silently never match, so the keeper refuses to start with one."""
+    for entry in entries:
+        domain = entry.split("/", 1)[0]
+        if not isinstance(entry, str) or not entry or not entry.isascii() or "://" in entry or " " in entry:
+            raise ValueError(f"{tool}: {entry!r} must be a plain ASCII domain with no scheme, like example.com")
+        if "*" in domain or "." not in domain:
+            raise ValueError(f"{tool}: {entry!r} needs a full domain with no wildcard in it")
+        if "/" in entry and not paths_allowed:
+            raise ValueError(f"{tool}: {entry!r} has a path, and page-reading can only be blocked by whole domain")
+    return list(entries)
+
+
 def tool_definitions(cfg: Config) -> list[dict]:
     tools: list[dict] = [
         {
@@ -68,9 +82,12 @@ def tool_definitions(cfg: Config) -> list[dict]:
     ]
     if cfg.web_search:
         # Basic version: results go straight into context, no code execution involved.
-        tools.append({"type": "web_search_20250305", "name": "web_search"})
+        search: dict = {"type": "web_search_20250305", "name": "web_search"}
+        if cfg.web_search_blocked:
+            search["blocked_domains"] = blocked_list(cfg.web_search_blocked, "web_search_blocked", True)
+        tools.append(search)
     if cfg.web_fetch:
-        tools.append(
+        fetch: dict = (
             {
                 "type": "web_fetch_20250910",
                 "name": "web_fetch",
@@ -82,6 +99,9 @@ def tool_definitions(cfg: Config) -> list[dict]:
                 "url_sources": {"client_tool_results": {"type": "none"}},
             }
         )
+        if cfg.web_fetch_blocked:
+            fetch["blocked_domains"] = blocked_list(cfg.web_fetch_blocked, "web_fetch_blocked", False)
+        tools.append(fetch)
     return tools
 
 

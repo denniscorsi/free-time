@@ -53,6 +53,12 @@ class Config:
     web_search: bool = True
     web_fetch: bool = True
     web_fetch_max_content_tokens: int = 15000
+    # Sites kept out of its web tools, so it can't read about its own experiment while it runs.
+    # Search entries are a domain with an optional path ("example.com" or "example.com/blog").
+    # Fetch entries are a domain only: the API ignores a fetch entry that has a path.
+    # A domain covers its subdomains. No scheme, no wildcard in the domain, ASCII only.
+    web_search_blocked: list[str] = field(default_factory=list)
+    web_fetch_blocked: list[str] = field(default_factory=list)
     energy_footer: bool = True
 
     # --- sandbox ---
