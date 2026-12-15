@@ -171,7 +171,9 @@ def test_blocked_sites_go_on_both_web_tools():
     tools = {t["name"]: t for t in tool_definitions(cfg)}
     search, fetch = tools["web_search"]["blocked_domains"], tools["web_fetch"]["blocked_domains"]
     assert "denniscorsi.substack.com" in search and "github.com/denniscorsi" in search and "beepboopspod.com" in search
-    assert fetch == ["denniscorsi.substack.com", "beepboopspod.com", "denniscorsi.github.io"]
+    assert fetch == ["denniscorsi.substack.com", "beepboopspod.com", "denniscorsi.github.io", "reddit.com", "redd.it"]
+    # Reddit is closed to it for the run, for searching and for reading
+    assert "reddit.com" in search and "redd.it" in search
     # a block list and an allow list can't be sent together, and the fetch rule about URL sources stays
     assert "allowed_domains" not in tools["web_search"] and "allowed_domains" not in tools["web_fetch"]
     assert tools["web_fetch"]["url_sources"] == {"client_tool_results": {"type": "none"}}
