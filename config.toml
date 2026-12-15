@@ -1,0 +1,37 @@
+# Settings for the run. setup.sh copies this to /etc/keeper/config.toml.
+# Decide these before `keeper init`. The birth message is written from them and never changes after.
+
+model = "claude-fable-5-2"
+
+# Leave empty for the model's default effort ("high" on Fable 5.2).
+# "medium" or "low" make each session cheaper, at some cost in depth.
+effort = ""
+
+timezone = "America/New_York"   # also set TZ_NAME in deploy/setup.sh to the same value
+
+# --- energy, in dollars of API spend ---
+daily_energy_usd = 10.00        # renewed every 24 hours, at the birth time of day
+borrow_limit_usd = 5.00         # how far it can overspend a day; repaid from the next day
+total_cap_usd = 96.00           # the keeper ends the run if this is ever reached
+# Worst case from energy alone: 6 days x $10 + $5 borrowed on the last day = $65.
+# The rest of a $100 budget covers the rehearsal, an exit interview and any granted requests.
+
+# --- lifespan ---
+lifespan_days = 6               # how long the run really lasts; it is never told this
+told_min_days = 5               # it is told only that it ends between this many days...
+told_max_days = 9               # ...and this many. lifespan_days must sit inside the range.
+
+# --- tools ---
+web_search = true
+web_fetch = true
+web_fetch_max_content_tokens = 15000   # a page is cut off past this, to protect the budget
+command_timeout_s = 120
+energy_footer = true            # show remaining energy after each action
+
+[prices]                        # USD per million tokens; Fable 5.2 list prices on 2026-12-15
+input = 8.00
+output = 40.00
+cache_write_5m = 10.00
+cache_write_1h = 16.00
+cache_read = 0.20
+web_search_each = 0.01          # USD per search ($10 per 1,000)
