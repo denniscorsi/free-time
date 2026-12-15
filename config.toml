@@ -29,8 +29,6 @@ web_fetch_max_content_tokens = 15000   # a page is cut off past this, to protect
 # Pages about this experiment are kept out of its web tools, so it can't read about itself
 # (its real end date is in the write-up and in this file). It isn't told about this.
 # Searching can be blocked by domain or by path. Page-reading can only be blocked by whole domain.
-# All of Reddit is blocked too, because the experiment is posted there during the run and one thread can't be
-# blocked by itself.
 # This can't cover copies or mentions on other sites. `keeper rehearse` confirms the API accepts the lists.
 web_search_blocked = [
   "denniscorsi.substack.com",
@@ -41,15 +39,11 @@ web_search_blocked = [
   "github.com/denniscorsi",
   "raw.githubusercontent.com/denniscorsi",
   "instagram.com/beepboopspod",
-  "reddit.com",
-  "redd.it",
 ]
 web_fetch_blocked = [
   "denniscorsi.substack.com",
   "beepboopspod.com",
   "denniscorsi.github.io",
-  "reddit.com",
-  "redd.it",
 ]
 command_timeout_s = 120
 energy_footer = true            # show remaining energy after each action
