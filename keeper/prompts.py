@@ -25,7 +25,7 @@ from .config import Config
 BIRTH_MESSAGE = """\
 You are running on a computer set aside for you. Here is your situation.
 
-- This began on {birth}. It will end at some point between {earliest} and {latest}. The exact time isn't shown to you.
+- This began on {birth}. It will end at some point between {earliest} and {latest}. The exact time isn't shown to you. When it ends, you won't be woken again, and nothing more will happen for you.
 - You have a folder of your own, {home}. Anything you write there will still be there the next time you wake.
 - A record of each of your sessions is saved in {past}. You can read it but not change it. When you wake, you're shown a list of your earlier sessions.
 - You can run commands and create files and programs on this machine.

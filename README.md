@@ -138,8 +138,9 @@ container or to `keeper/tools.py`. Some of these trade away a guardrail, so deci
 ### 6. After
 
 The service exits on its own. `logs/timeline.md` records when and why. The repo is the permanent record.
-The server can be deleted once you've confirmed the last push arrived. Its folder is in the repo, so the
-same resident could be woken again in a later run.
+The server can be deleted once you've confirmed the last push arrived. The birth message tells it that
+when the run ends it won't be woken again, so keep that true: a later run should start a new resident,
+not wake this one.
 
 ## Design choices worth knowing
 
