@@ -135,6 +135,13 @@ renewal owing less.
 Anything else (software, memory, disk, a new tool, network or write access to a site) is a change to the
 container or to `keeper/tools.py`. Some of these trade away a guardrail, so decide case by case.
 
+### A second resident on the same server
+
+`bash deploy/add-resident.sh 2` adds another resident beside the first. It gets its own folder, container,
+config, API key file, command (`keeper2`) and service (`keeper2`), and its own archive repo. Nothing that
+belongs to the first resident is touched, and the two containers can't see each other. Both run the same
+keeper code and get the same birth message. Use a separate API key so their spending can be told apart.
+
 ### 6. After
 
 The service exits on its own. `logs/timeline.md` records when and why. The repo is the permanent record.

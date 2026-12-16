@@ -2,11 +2,13 @@
 # Connects the server to the private GitHub repo that will hold the logs and folder snapshots.
 # Run as root after adding the deploy key to the repo:
 #   bash deploy/connect-archive.sh git@github.com:YOUR-NAME/YOUR-REPO.git
+# For a second resident (see add-resident.sh), give its archive folder as well:
+#   bash deploy/connect-archive.sh git@github-archive2:YOUR-NAME/YOUR-REPO.git /srv/keeper2/archive
 set -euo pipefail
 
 URL="${1:-}"
-[ -n "$URL" ] || { echo "Usage: bash deploy/connect-archive.sh git@github.com:YOUR-NAME/YOUR-REPO.git"; exit 1; }
-DIR=/srv/keeper/archive
+[ -n "$URL" ] || { echo "Usage: bash deploy/connect-archive.sh git@github.com:YOUR-NAME/YOUR-REPO.git [archive folder]"; exit 1; }
+DIR="${2:-/srv/keeper/archive}"
 
 if [ -d "$DIR/.git" ]; then
   echo "The archive is already connected: $(git -C "$DIR" remote get-url origin)"
