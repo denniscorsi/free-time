@@ -17,6 +17,7 @@ from .config import Config
 from .ledger import Ledger
 from .lifespan import Lifespan
 from .logs import NOT_KEPT, RunLog, dump_blocks, render_blocks
+from .mail import Mail
 from .past import Past, Tally
 from .model import ModelBadRequest, ModelFatal, ModelSpendLimit, ModelTransient, cost_of
 from .sandbox import Sandbox
@@ -42,6 +43,7 @@ class Body:
     tools: list[dict]
     tz: ZoneInfo
     past: Past | None = None  # None in rehearsal
+    mail: Mail | None = None  # None unless two residents are linked
 
 
 @dataclass
@@ -188,6 +190,16 @@ def run_session(body: Body, number: int, wake_text: str, recap: str = "") -> Ses
                 results.append(_result(block.id, text, outcome.is_error))
             if sleep_until is not None:
                 return end("sleep", sleep_until)
+            if results and body.mail is not None:
+                # Like a phone: a note from the other resident is delivered while this one is awake.
+                arrived = body.mail.collect(clock.now())
+                if arrived:
+                    line = Mail.announce(arrived)
+                    log.event(number, clock.now(), "mail", delivered=arrived)
+                    log.md(number, f"*{line}*")
+                    if past:
+                        past.write(number, f"*{line}*")
+                    results[-1]["content"] = f"{results[-1]['content']}\n{line}"
             if results:
                 # Only tool_result blocks may follow a tool_use turn; extra text here returns a 400.
                 messages.append({"role": "user", "content": results})

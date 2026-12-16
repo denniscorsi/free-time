@@ -61,6 +61,14 @@ class Config:
     web_fetch_blocked: list[str] = field(default_factory=list)
     energy_footer: bool = True
 
+    # --- notes between two residents on the same server (see mail.py). Off while mail_peer_home is empty. ---
+    mail_peer_home: str = ""       # the other resident's folder on this server, e.g. "/srv/keeper2/home"
+    mail_open_boxes: bool = False  # true: it has mail/inbox and mail/outbox from the start.
+                                   # false: it has neither until the first note arrives.
+    mail_dir: str = "mail"
+    mail_max_bytes: int = 20000    # a longer note is not delivered
+    mail_settle_s: float = 5.0     # a note is left alone until it has been unchanged this long
+
     # --- sandbox ---
     sandbox: str = "docker"  # "docker" on the server, "local" for tests only
     container: str = "resident"

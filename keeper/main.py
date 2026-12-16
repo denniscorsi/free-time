@@ -29,6 +29,7 @@ from .config import Config
 from .ledger import Ledger
 from .lifespan import Lifespan
 from .logs import RunLog
+from .mail import Mail
 from .model import ModelFatal
 from .past import Past
 from .prompts import REHEARSAL_STEPS, REHEARSAL_SYSTEM, birth_message, fmt_time
@@ -200,6 +201,9 @@ def run_loop(cfg: Config, clock: Clock, model: Any, sandbox: Sandbox) -> int:
     )
     past = body.past
     sandbox.ensure_home()
+    mail = Mail(cfg, sandbox, tz)
+    if mail.enabled:
+        body.mail = mail
 
     def finish(reason: str) -> None:
         now = clock.now()
@@ -261,6 +265,13 @@ def run_loop(cfg: Config, clock: Clock, model: Any, sandbox: Sandbox) -> int:
                 notes.append("replies.md has changed since you last slept.")
             else:
                 log.keeper(now, f"could not deliver replies.md: {res.output[:200]}")
+        if mail.enabled:
+            if cfg.mail_open_boxes and not mail.open_boxes():
+                log.keeper(now, "could not make its mail folders")
+            arrived = mail.collect(now)
+            if arrived:
+                notes.append(Mail.announce(arrived))
+                log.keeper(now, f"delivered {len(arrived)} note(s) from the other resident")
         # Re-read the description of its circumstances, in case a granted request changed them.
         body.system = p["birth_message"].read_text()
         st.sessions += 1
