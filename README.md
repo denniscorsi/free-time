@@ -146,8 +146,8 @@ not wake this one.
 
 - **The birth message only describes.** It gives no task and no suggestion. It says what the resident has and
   does not list what it can't do. Every limit is enforced by the container and checked by `keeper walls`.
-- **Real dates.** The birth message is the system prompt at every wake-up, so it states the birth date and the
-  earliest and latest end dates, not "days from now".
+- **Counted from the start.** The birth message is the system prompt at every wake-up, so it states the date
+  it began and counts the end from that date, not "days from now".
 - **It is told a range, not the end.** The run lasts `lifespan_days`. The resident is told only that it ends
   between `told_min_days` and `told_max_days` after birth.
 - **Memory is automatic.** The record of its past is written by the keeper, not by a model and not by the

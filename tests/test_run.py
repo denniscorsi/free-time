@@ -112,7 +112,7 @@ def test_a_whole_life(tmp_path):
         for path in cfg.home_dir.rglob("*"):
             if path.is_file():
                 assert form not in path.read_text(errors="replace")
-    assert "between Tuesday, December 22, 2026 at 08:00 and Saturday, December 26, 2026 at 08:00" in birth_text
+    assert "between 5 and 9 days after that" in birth_text
 
     # Running again after the end does nothing.
     calls = len(model.calls)
@@ -333,7 +333,7 @@ def test_extend_and_grant_refuse_bad_input(tmp_path, capsys):
     assert cmd_extend(cfg, 5, clock) == 0
     out = capsys.readouterr().out
     assert "above the keeper's cap" in out  # eleven days of energy no longer fits under $96
-    assert "later than the latest date it was told (Saturday, December 26, 2026 at 08:00)" in out
+    assert "later than the range it was told, which runs out on Saturday, December 26, 2026 at 08:00." in out
 
 
 def test_granted_energy_reaches_a_resident_that_ran_out(tmp_path):

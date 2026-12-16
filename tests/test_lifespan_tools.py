@@ -47,8 +47,7 @@ def test_birth_message_has_real_dates_and_no_task():
     cfg = Config()
     message = birth_message(cfg, BIRTH)
     assert "This began on Thursday, December 17, 2026 at 08:00." in message
-    assert ("It will end at some point between Tuesday, December 22, 2026 at 08:00 and "
-            "Saturday, December 26, 2026 at 08:00. The exact time isn't shown to you. "
+    assert ("It will end at some point between 5 and 9 days after that. The exact time isn't shown to you. "
             "When it ends, you won't be woken again, and nothing more will happen for you.") in message
     # the real end (six days: December 23) is inside that range and is not in the message
     assert cfg.told_min_days <= cfg.lifespan_days <= cfg.told_max_days

@@ -363,7 +363,7 @@ def cmd_extend(cfg: Config, days: float, clock: Clock | None = None) -> int:
     print(_cap_reminder(cfg, st, ledger, life))
     latest_told = st.birth + timedelta(days=cfg.told_max_days)
     if end > latest_told:
-        print(f"That is later than the latest date it was told ({fmt_time(latest_told, tz)}).\n"
+        print(f"That is later than the range it was told, which runs out on {fmt_time(latest_told, tz)}.\n"
               "Edit state/birth_message.txt so the range it is told stays true.")
     else:
         print("That is still inside the range it was told, so the birth message stays true as it is.")
