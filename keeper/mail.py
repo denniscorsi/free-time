@@ -112,8 +112,9 @@ class Mail:
                 continue
             if not stat.S_ISREG(info.st_mode) or info.st_size > self.cfg.mail_max_bytes:
                 continue
-            # A note still being written is left for the next check.
-            if now.timestamp() - info.st_mtime < self.cfg.mail_settle_s:
+            # A note still being written is left for the next check. A note dated in the future
+            # (a clock oddity, or a resident setting the date by hand) is not held back.
+            if 0 <= now.timestamp() - info.st_mtime < self.cfg.mail_settle_s:
                 continue
             data = _read_plain_file(entry.path, self.cfg.mail_max_bytes)
             if data is None:
