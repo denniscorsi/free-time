@@ -44,12 +44,12 @@ class Mail:
         self.sandbox = sandbox
         self.tz = tz
         self.dir = cfg.mail_dir
-        self.peer_outbox = Path(cfg.mail_peer_home) / cfg.mail_dir / "outbox" if cfg.mail_peer_home else None
+        self.peer_home = Path(cfg.mail_peer_home) if cfg.mail_peer_home else None
         self.state = cfg.state_dir / "mail.json"
 
     @property
     def enabled(self) -> bool:
-        return self.peer_outbox is not None
+        return self.peer_home is not None
 
     def open_boxes(self) -> bool:
         """Make sure this resident has an inbox and an outbox. Safe to call at every wake-up."""
@@ -95,45 +95,67 @@ class Mail:
         except (OSError, ValueError):
             return {}
 
-    def _waiting(self, now: datetime, seen: dict[str, str]):
+    def _open_peer_outbox(self) -> int | None:
+        """Open the other resident's outbox, refusing a link anywhere on the way down.
+
+        Everything below the other resident's folder is written by a model. If `mail` or `outbox`
+        were a link to somewhere else on this server, following it would hand that place's files
+        to the first resident. So each step is opened as a real directory or not at all.
+        """
         try:
-            entries = sorted(os.scandir(self.peer_outbox), key=lambda e: e.name)
+            fd = os.open(self.peer_home, os.O_RDONLY | os.O_DIRECTORY)
+        except OSError:
+            return None
+        for part in (*Path(self.dir).parts, "outbox"):
+            try:
+                step = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            except OSError:
+                return None
+            finally:
+                os.close(fd)
+            fd = step
+        return fd
+
+    def _waiting(self, now: datetime, seen: dict[str, str]):
+        outbox = self._open_peer_outbox()
+        if outbox is None:
+            return
+        try:
+            with os.scandir(outbox) as listing:
+                names = sorted(entry.name for entry in listing)
+            found = 0
+            for name in names:
+                if found >= MAX_NOTES_PER_CHECK:
+                    break
+                if not SAFE_NAME.match(name):
+                    continue
+                data = _read_plain_file(outbox, name, self.cfg.mail_max_bytes, now, self.cfg.mail_settle_s)
+                if data is None:
+                    continue
+                digest = hashlib.sha256(data).hexdigest()
+                if seen.get(name) == digest:
+                    continue
+                found += 1
+                yield name, data.decode("utf-8", errors="replace"), digest
         except OSError:
             return
-        found = 0
-        for entry in entries:
-            if found >= MAX_NOTES_PER_CHECK:
-                break
-            if not SAFE_NAME.match(entry.name):
-                continue
-            try:
-                info = entry.stat(follow_symlinks=False)
-            except OSError:
-                continue
-            if not stat.S_ISREG(info.st_mode) or info.st_size > self.cfg.mail_max_bytes:
-                continue
-            # A note still being written is left for the next check. A note dated in the future
-            # (a clock oddity, or a resident setting the date by hand) is not held back.
-            if 0 <= now.timestamp() - info.st_mtime < self.cfg.mail_settle_s:
-                continue
-            data = _read_plain_file(entry.path, self.cfg.mail_max_bytes)
-            if data is None:
-                continue
-            digest = hashlib.sha256(data).hexdigest()
-            if seen.get(entry.name) == digest:
-                continue
-            found += 1
-            yield entry.name, data.decode("utf-8", errors="replace"), digest
+        finally:
+            os.close(outbox)
 
 
-def _read_plain_file(path: str, limit: int) -> bytes | None:
-    """Read a regular file without following a link, even one swapped in after the check."""
+def _read_plain_file(folder: int, name: str, limit: int, now: datetime, settle_s: float) -> bytes | None:
+    """Read one regular file in an already opened folder, never through a link."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0), dir_fd=folder)
     except OSError:
         return None
     try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            return None
+        # A note still being written is left for the next check. A note dated in the future
+        # (a clock oddity, or a resident setting the date by hand) is not held back.
+        if 0 <= now.timestamp() - info.st_mtime < settle_s:
             return None
         data = os.read(fd, limit + 1)
         return None if len(data) > limit else data

@@ -82,6 +82,36 @@ def test_only_plain_small_safely_named_files_cross(tmp_path):
     assert "the real end date" not in "".join(p.read_text() for p in inbox.iterdir())
 
 
+def test_a_linked_folder_is_never_followed(tmp_path):
+    """A resident can't point its outbox, or its whole mail folder, at another place on the server."""
+    told_cfg, told, untold_cfg, untold = pair(tmp_path)
+    vault = tmp_path / "etc-keeper"
+    vault.mkdir()
+    (vault / "env").write_text("ANTHROPIC_API_KEY=sk-ant-secret")
+    (vault / "run.json").write_text('{"ends": "the real end date"}')
+    inbox = untold_cfg.home_dir / "mail" / "inbox"
+
+    # the outbox itself is a link
+    (told_cfg.home_dir / "mail").mkdir(parents=True)
+    os.symlink(vault, told_cfg.home_dir / "mail" / "outbox")
+    assert untold.collect(LATER) == [] and not inbox.exists()
+
+    # the whole mail folder is a link to a place that has an outbox in it
+    (told_cfg.home_dir / "mail" / "outbox").unlink()
+    (told_cfg.home_dir / "mail").rmdir()
+    (vault / "outbox").mkdir()
+    (vault / "outbox" / "env").write_text("ANTHROPIC_API_KEY=sk-ant-secret")
+    os.symlink(vault, told_cfg.home_dir / "mail")
+    assert untold.collect(LATER) == [] and not inbox.exists()
+
+    # a real outbox with a real note still works afterwards
+    (told_cfg.home_dir / "mail").unlink()
+    (told_cfg.home_dir / "mail" / "outbox").mkdir(parents=True)
+    (told_cfg.home_dir / "mail" / "outbox" / "hello.md").write_text("hi")
+    assert len(untold.collect(LATER)) == 1
+    assert [p.read_text() for p in inbox.iterdir()] == ["hi"]
+
+
 def test_a_note_still_being_written_waits(tmp_path):
     told_cfg, told, untold_cfg, untold = pair(tmp_path)
     untold.cfg.mail_settle_s = 5.0
