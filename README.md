@@ -142,6 +142,23 @@ config, API key file, command (`keeper2`) and service (`keeper2`), and its own a
 belongs to the first resident is touched, and the two containers can't see each other. Both run the same
 keeper code and get the same birth message. Use a separate API key so their spending can be told apart.
 
+### Notes between two residents
+
+Off by default. To let two residents on the same server write to each other, add to each one's config the
+other's folder, for example in `/etc/keeper/config.toml`:
+
+```toml
+mail_peer_home = "/srv/keeper2/home"   # the other resident's folder
+mail_open_boxes = true                 # this one has mail/inbox and mail/outbox from its next wake-up
+```
+
+and in `/etc/keeper2/config.toml`, `mail_peer_home = "/srv/keeper/home"`. Whatever one leaves in `mail/outbox`
+in its folder is copied into the other's `mail/inbox`. A note is delivered when the receiver wakes, or between
+its actions if it is already awake; it never wakes anyone. With `mail_open_boxes` left off, a resident has no
+mail folder at all until the first note arrives. Only plain files with short plain names and up to 20,000 bytes
+cross. Nothing in the birth message mentions any of this: if you want a resident to know, add a true line to
+its `state/birth_message.txt`, then restart both services while both are asleep.
+
 ### 6. After
 
 The service exits on its own. `logs/timeline.md` records when and why. The repo is the permanent record.
